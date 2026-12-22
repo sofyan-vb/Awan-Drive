@@ -2076,14 +2076,14 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                           >
                             {/* 3D Back Tab & Folder Rim */}
                             <div className="relative flex items-end">
-                              <div className="w-20 h-3.5 rounded-t-lg ml-0 transition-colors bg-gradient-to-b from-[#f59e0b] to-[#d97706] border border-b-0 border-[#d97706] group-hover:from-[#1649b8] group-hover:to-[#1a56db] group-hover:border-[#1649b8] shadow-xs" />
+                              <div className="w-20 h-3.5 rounded-t-lg ml-0 transition-colors bg-gradient-to-b from-[#f59e0b] to-[#d97706] border border-b-0 border-[#d97706] group-hover:from-[#d97706] group-hover:to-[#b45309] group-hover:border-[#b45309] shadow-xs" />
                               {/* Subtle paper sheet edge peeking out */}
-                              <div className="flex-1 h-1.5 mr-2 rounded-tr-md bg-[#fffbeb] border-t border-r border-[#fde68a] group-hover:bg-blue-200/80 group-hover:border-blue-300/40 transition-colors" />
+                              <div className="flex-1 h-1.5 mr-2 rounded-tr-md bg-[#fffbeb] border-t border-r border-[#fde68a] group-hover:bg-white group-hover:border-[#fcd34d] transition-colors" />
                             </div>
                             {/* 3D Front Folder Flap */}
-                            <div className="rounded-b-2xl rounded-tr-xl p-3.5 transition-all duration-200 relative bg-gradient-to-b from-[#fde68a] via-[#fcd34d] to-[#fbbf24] border border-[#f59e0b]/70 border-b-[3px] border-b-[#d97706] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_8px_18px_-6px_rgba(15,23,42,0.14),0_2px_6px_-1px_rgba(15,23,42,0.06)] group-hover:from-[#2563eb] group-hover:via-[#1a56db] group-hover:to-[#1444b0] group-hover:border-[#1a56db] group-hover:border-b-[#0f3896] group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_20px_-8px_rgba(15,23,42,0.18)] text-amber-950 group-hover:text-white">
+                            <div className="rounded-b-2xl rounded-tr-xl p-3.5 transition-all duration-200 relative bg-gradient-to-b from-[#fde68a] via-[#fcd34d] to-[#fbbf24] border border-[#f59e0b]/70 border-b-[3px] border-b-[#d97706] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_8px_18px_-6px_rgba(15,23,42,0.14),0_2px_6px_-1px_rgba(15,23,42,0.06)] group-hover:from-[#fcd34d] group-hover:via-[#fbbf24] group-hover:to-[#f59e0b] group-hover:border-[#d97706] group-hover:border-b-[#b45309] group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_10px_20px_-8px_rgba(15,23,42,0.18)] text-amber-950">
                               <div className="flex items-center justify-between mb-1.5">
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-amber-900/75 group-hover:text-blue-100 transition-colors">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-amber-900/75 group-hover:text-amber-950 transition-colors">
                                   {t("Dibagikan ke", "Shared With")}
                                 </p>
                                 <div className="relative">
@@ -2096,7 +2096,7 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                                       );
                                     }}
                                     title="Menu folder"
-                                    className="p-1 rounded-lg transition text-amber-900/75 hover:bg-amber-500/20 hover:text-amber-950 group-hover:text-blue-100 group-hover:hover:bg-white/15 group-hover:hover:text-white"
+                                    className="p-1 rounded-lg transition text-amber-900/75 hover:bg-amber-600/20 hover:text-amber-950"
                                   >
                                     <MoreHorizontal className="w-4 h-4" />
                                   </button>
@@ -2182,7 +2182,7 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                                       setShareFolderTarget(folder);
                                       setShareFolderEmail("");
                                     }}
-                                    className="text-[11px] font-medium hover:underline text-left text-amber-900/80 group-hover:text-blue-100/90 transition-colors"
+                                    className="text-[11px] font-medium hover:underline text-left text-amber-900/80 group-hover:text-amber-950 transition-colors"
                                   >
                                     {t("Belum dibagikan", "Not shared yet")}
                                   </button>
@@ -2217,11 +2217,11 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                                 )}
                               </div>
 
-                              <p className="text-[9px] font-bold uppercase tracking-wider text-amber-900/75 group-hover:text-blue-100 transition-colors">
+                              <p className="text-[9px] font-bold uppercase tracking-wider text-amber-900/75 group-hover:text-amber-950 transition-colors">
                                 Folder
                               </p>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <p className="text-[13px] font-bold truncate text-amber-950 group-hover:text-white transition-colors">
+                                <p className="text-[13px] font-bold truncate text-amber-950 transition-colors">
                                   {folderDisplayName(folder.name)}
                                 </p>
                                 {folder.is_starred === 1 && (
