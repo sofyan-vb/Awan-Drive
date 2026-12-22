@@ -386,6 +386,11 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
   const [openFolderMenuId, setOpenFolderMenuId] = useState<string | null>(null);
   const [moveTarget, setMoveTarget] = useState<FileItem | null>(null);
   const [moveFolderId, setMoveFolderId] = useState<string>("");
+  const [confirmPermanentDelete, setConfirmPermanentDelete] = useState<{
+    type: "file" | "folder";
+    id: string;
+    name: string;
+  } | null>(null);
   const [sendToChannelFile, setSendToChannelFile] = useState<FileItem | null>(null);
   const [sendToChannelId, setSendToChannelId] = useState<string>("");
   const [sendToChannelNote, setSendToChannelNote] = useState<string>("");
@@ -2364,7 +2369,13 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => deleteFolderPermanent(folder)}
+                                onClick={() =>
+                                  setConfirmPermanentDelete({
+                                    type: "folder",
+                                    id: folder.id,
+                                    name: folderDisplayName(folder.name),
+                                  })
+                                }
                                 title="Hapus Permanen"
                                 className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                               >
@@ -2491,7 +2502,11 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        deleteFilePermanent(file);
+                                        setConfirmPermanentDelete({
+                                          type: "file",
+                                          id: file.id,
+                                          name: file.name,
+                                        });
                                       }}
                                       title="Hapus Permanen"
                                       className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
@@ -2641,7 +2656,11 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                                         type="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          deleteFilePermanent(file);
+                                          setConfirmPermanentDelete({
+                                            type: "file",
+                                            id: file.id,
+                                            name: file.name,
+                                          });
                                         }}
                                         title="Hapus Permanen"
                                         className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
@@ -3475,6 +3494,60 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                   </button>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Permanent Delete Modal */}
+      {confirmPermanentDelete && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-800 dark:text-white">
+                Hapus Permanen?
+              </h3>
+              <button
+                type="button"
+                onClick={() => setConfirmPermanentDelete(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Apakah Anda yakin ingin menghapus{" "}
+              <strong className="text-slate-800 dark:text-slate-200">
+                &ldquo;{confirmPermanentDelete.name}&rdquo;
+              </strong>{" "}
+              secara permanen? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmPermanentDelete(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = confirmPermanentDelete;
+                  setConfirmPermanentDelete(null);
+                  if (target.type === "file") {
+                    await deleteFilePermanent({ id: target.id } as FileItem);
+                  } else {
+                    await deleteFolderPermanent({
+                      id: target.id,
+                      name: target.name,
+                    } as FolderItem);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700"
+              >
+                Hapus Permanen
+              </button>
             </div>
           </div>
         </div>
