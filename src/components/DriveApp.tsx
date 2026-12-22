@@ -373,6 +373,8 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
   >([]);
   const [uploadPanelMinimized, setUploadPanelMinimized] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const transferFileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingTransferLocalFile, setPendingTransferLocalFile] = useState<File | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileItem | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -1062,15 +1064,33 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
 
   const handleSendTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!transferEmail.trim() || !transferFileId || sendingTransfer) return;
+    if (!transferEmail.trim() || (!transferFileId && !pendingTransferLocalFile) || sendingTransfer) return;
     setSendingTransfer(true);
     try {
+      let targetFileId = transferFileId;
+      if (pendingTransferLocalFile) {
+        const fd = new FormData();
+        fd.append("file", pendingTransferLocalFile);
+        const upRes = await fetch("/api/files", { method: "POST", body: fd });
+        if (!upRes.ok) {
+          const err = await upRes.json().catch(() => ({}));
+          showToast(err.error ?? "Gagal mengunggah file");
+          return;
+        }
+        const upData = await upRes.json();
+        targetFileId = upData.file?.id ?? "";
+        if (!targetFileId) {
+          showToast("Gagal mendapatkan ID file unggahan");
+          return;
+        }
+      }
+
       const res = await fetch("/api/transfers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recipientEmail: transferEmail.trim(),
-          fileId: transferFileId,
+          fileId: targetFileId,
           note: transferNote.trim(),
           expiresInHours: transferExpiresInHours
             ? Number(transferExpiresInHours)
@@ -1081,10 +1101,12 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
         setTransferEmail("");
         setTransferNote("");
         setTransferFileId("");
+        setPendingTransferLocalFile(null);
         setTransferExpiresInHours("24");
         setSendTransferOpen(false);
         showToast("Kiriman file berhasil dikirim");
         fetchTransfers();
+        fetchCoreData();
       } else {
         const err = await res.json().catch(() => ({}));
         showToast(err.error ?? "Gagal mengirim file");
@@ -1184,6 +1206,20 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
         multiple
         className="hidden"
         onChange={handleUploadFiles}
+      />
+      <input
+        ref={transferFileInputRef}
+        type="file"
+        className="hidden"
+        onChange={(e) => {
+          const picked = e.target.files?.[0] ?? null;
+          e.target.value = "";
+          if (picked) {
+            setPendingTransferLocalFile(picked);
+            setTransferFileId("");
+            setSendTransferOpen(true);
+          }
+        }}
       />
 
       {/* Fullscreen App Shell */}
@@ -1908,7 +1944,7 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setSendTransferOpen(true)}
+                    onClick={() => transferFileInputRef.current?.click()}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a56db] hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition"
                   >
                     <Send className="w-3.5 h-3.5" />
@@ -3208,21 +3244,41 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1">
-                Pilih File dari Drive
+                {pendingTransferLocalFile ? "File dari Komputer" : "Pilih File dari Drive"}
               </label>
-              <select
-                required
-                value={transferFileId}
-                onChange={(e) => setTransferFileId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#1a56db]"
-              >
-                <option value="">-- Pilih file dari Drive --</option>
-                {files.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name} ({formatBytes(f.size_bytes)})
-                  </option>
-                ))}
-              </select>
+              {pendingTransferLocalFile ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 px-3.5 py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-800 dark:text-white truncate">
+                      {pendingTransferLocalFile.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {formatBytes(pendingTransferLocalFile.size)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => transferFileInputRef.current?.click()}
+                    className="text-[#1a56db] font-semibold hover:underline shrink-0"
+                  >
+                    Ganti File
+                  </button>
+                </div>
+              ) : (
+                <select
+                  required
+                  value={transferFileId}
+                  onChange={(e) => setTransferFileId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#1a56db]"
+                >
+                  <option value="">-- Pilih file dari Drive --</option>
+                  {files.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({formatBytes(f.size_bytes)})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1">
