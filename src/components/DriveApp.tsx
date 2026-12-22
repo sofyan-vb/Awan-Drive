@@ -660,7 +660,7 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
     taskId: string,
     folderId?: string
   ) => {
-    const CHUNK_SIZE = 512 * 1024; // 512 KB per chunk
+    const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB per chunk (atomic for <= 4 MB files)
     const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
     const uploadId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -704,11 +704,11 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
     return true;
   };
 
-  const uploadFileList = async (selected: FileList | null) => {
-    if (!selected || selected.length === 0) return;
+  const uploadFileList = async (selected: FileList | File[] | null) => {
+    const filesToUpload = selected ? Array.from(selected) : [];
+    if (filesToUpload.length === 0) return;
 
-    const CHUNK_SIZE = 512 * 1024;
-    const filesToUpload = Array.from(selected);
+    const CHUNK_SIZE = 4 * 1024 * 1024;
     const newTasks = filesToUpload.map((file, idx) => ({
       id: `${Date.now()}-${idx}-${file.name}`,
       name: file.name,
@@ -726,26 +726,35 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
 
     try {
       let successCount = 0;
+      let failCount = 0;
       for (let i = 0; i < filesToUpload.length; i++) {
         const ok = await uploadSingleFileWithProgress(
           filesToUpload[i],
           newTasks[i].id,
           activeFolder?.id
         );
-        if (ok) successCount++;
+        if (ok) {
+          successCount++;
+          await fetchCoreData();
+        } else {
+          failCount++;
+        }
       }
-      if (successCount > 0) {
+      if (failCount > 0) {
+        showToast(`${failCount} file gagal diunggah`);
+      } else if (successCount > 0) {
         showToast(`${successCount} file berhasil diunggah`);
-        await fetchCoreData();
       }
     } finally {
       setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
-  const handleUploadFiles = (e: React.ChangeEvent<HTMLInputElement>) =>
-    uploadFileList(e.target.files);
+  const handleUploadFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = "";
+    void uploadFileList(picked);
+  };
 
   const handleCreateFolder = async (e: React.FormEvent) => {
     e.preventDefault();

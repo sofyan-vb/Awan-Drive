@@ -157,6 +157,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "File tidak ditemukan" }, { status: 400 });
   }
 
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const bytes = Buffer.from(await uploaded.arrayBuffer());
   const fileName = originalName || uploaded.name;
   const mimeType = originalMime || uploaded.type || "application/octet-stream";
@@ -170,11 +171,24 @@ export async function POST(request: Request) {
     if (chunkIndex === 0) {
       fs.writeFileSync(partPath, bytes);
     } else {
+      if (!fs.existsSync(partPath)) {
+        return NextResponse.json(
+          { error: "Potongan file sebelumnya tidak ditemukan, silakan unggah ulang" },
+          { status: 400 }
+        );
+      }
       fs.appendFileSync(partPath, bytes);
     }
 
     if (chunkIndex < totalChunks - 1) {
       return NextResponse.json({ ok: true, chunkIndex, totalChunks });
+    }
+
+    if (!fs.existsSync(partPath)) {
+      return NextResponse.json(
+        { error: "File sementara tidak ditemukan saat penggabungan" },
+        { status: 400 }
+      );
     }
 
     const id = crypto.randomUUID();
