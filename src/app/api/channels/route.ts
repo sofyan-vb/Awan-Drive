@@ -1,0 +1,157 @@
+import { NextResponse } from "next/server";
+import crypto from "node:crypto";
+import { getAuthenticatedUser } from "@/lib/session-user";
+import { getDb } from "@/lib/db";
+
+export async function GET(request: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { searchParams } = new URL(request.url);
+  const channelId = searchParams.get("channelId");
+  const db = getDb();
+
+  const channels = db
+    .prepare(
+      `SELECT c.* FROM channels c
+       INNER JOIN channel_members m ON m.channel_id = c.id
+       WHERE m.user_id = ?
+       ORDER BY c.created_at DESC`
+    )
+    .all(user.id);
+
+  const messages = channelId
+    ? db
+        .prepare(
+          "SELECT * FROM channel_messages WHERE channel_id = ? ORDER BY created_at ASC"
+        )
+        .all(channelId)
+    : [];
+
+  const users = db
+    .prepare("SELECT id, name, email FROM users WHERE id != ? ORDER BY name ASC")
+    .all(user.id);
+
+  return NextResponse.json({ channels, messages, users });
+}
+
+export async function POST(request: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = (await request.json()) as {
+    action?: "create" | "join" | "message";
+    name?: string;
+    description?: string;
+    inviteCode?: string;
+    channelId?: string;
+    content?: string;
+    fileId?: string;
+    memberIds?: string[];
+    inviteEmails?: string[];
+    allowMemberPost?: boolean;
+  };
+
+  const db = getDb();
+  const now = new Date().toISOString();
+
+  if (body.action === "create") {
+    const name = body.name?.trim();
+    if (!name) return NextResponse.json({ error: "Nama channel wajib diisi" }, { status: 400 });
+
+    const id = crypto.randomUUID();
+    const inviteCode = crypto.randomBytes(3).toString("hex").toUpperCase();
+    db.prepare(
+      "INSERT INTO channels (id, owner_id, name, description, invite_code, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run(id, user.id, name, body.description?.trim() || "Ruang berbagi file", inviteCode, now);
+    db.prepare(
+      "INSERT INTO channel_members (channel_id, user_id, joined_at) VALUES (?, ?, ?)"
+    ).run(id, user.id, now);
+
+    if (Array.isArray(body.memberIds)) {
+      const insertMember = db.prepare(
+        "INSERT OR IGNORE INTO channel_members (channel_id, user_id, joined_at) VALUES (?, ?, ?)"
+      );
+      for (const memberId of body.memberIds) {
+        if (memberId && memberId !== user.id) {
+          insertMember.run(id, memberId, now);
+        }
+      }
+    }
+
+    if (Array.isArray(body.inviteEmails)) {
+      const findUser = db.prepare("SELECT id FROM users WHERE LOWER(email) = ?");
+      const insertMember = db.prepare(
+        "INSERT OR IGNORE INTO channel_members (channel_id, user_id, joined_at) VALUES (?, ?, ?)"
+      );
+      for (const rawEmail of body.inviteEmails) {
+        const email = rawEmail.trim().toLowerCase();
+        if (!email) continue;
+        const found = findUser.get(email) as { id: string } | undefined;
+        if (found && found.id !== user.id) {
+          insertMember.run(id, found.id, now);
+        }
+      }
+    }
+
+    const channel = db.prepare("SELECT * FROM channels WHERE id = ?").get(id);
+    return NextResponse.json({ channel }, { status: 201 });
+  }
+
+  if (body.action === "join") {
+    const code = body.inviteCode?.trim().toUpperCase();
+    if (!code) return NextResponse.json({ error: "Kode undangan wajib diisi" }, { status: 400 });
+
+    const channel = db
+      .prepare("SELECT * FROM channels WHERE invite_code = ?")
+      .get(code) as { id: string } | undefined;
+    if (!channel) {
+      return NextResponse.json({ error: "Channel dengan kode tersebut tidak ditemukan" }, { status: 404 });
+    }
+
+    db.prepare(
+      "INSERT OR IGNORE INTO channel_members (channel_id, user_id, joined_at) VALUES (?, ?, ?)"
+    ).run(channel.id, user.id, now);
+
+    return NextResponse.json({ channel });
+  }
+
+  if (body.action === "message") {
+    if (!body.channelId || !body.content?.trim()) {
+      return NextResponse.json({ error: "Pesan tidak boleh kosong" }, { status: 400 });
+    }
+    let fileName: string | null = null;
+    let fileSize: number | null = null;
+    if (body.fileId) {
+      const f = db
+        .prepare("SELECT name, size_bytes FROM files WHERE id = ? AND user_id = ?")
+        .get(body.fileId, user.id) as { name: string; size_bytes: number } | undefined;
+      if (f) {
+        fileName = f.name;
+        fileSize = f.size_bytes;
+      }
+    }
+
+    const msgId = crypto.randomUUID();
+    db.prepare(
+      `INSERT INTO channel_messages (id, channel_id, user_id, user_name, user_avatar, content, file_id, file_name, file_size, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      msgId,
+      body.channelId,
+      user.id,
+      user.name,
+      user.avatar_url,
+      body.content.trim(),
+      body.fileId ?? null,
+      fileName,
+      fileSize,
+      now
+    );
+
+    const message = db.prepare("SELECT * FROM channel_messages WHERE id = ?").get(msgId);
+    return NextResponse.json({ message }, { status: 201 });
+  }
+
+  return NextResponse.json({ error: "Aksi tidak valid" }, { status: 400 });
+}
