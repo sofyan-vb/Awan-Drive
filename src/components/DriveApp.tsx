@@ -139,83 +139,196 @@ function FileTypeIcon({
   mimeType?: string;
   name?: string;
 }) {
-  const lower = (name ?? "").toLowerCase();
-  if (category === "pdf" || mimeType === "application/pdf" || lower.endsWith(".pdf")) {
-    return (
-      <div
-        title="PDF"
-        className="w-5 h-5 rounded-[5px] bg-[#e11d48] text-white text-[7.5px] font-extrabold tracking-tight flex items-center justify-center shrink-0 shadow-xs"
-      >
-        PDF
-      </div>
-    );
+  const extMatch = (name ?? "").toLowerCase().match(/\.([a-z0-9]{1,5})$/);
+  const ext = extMatch ? extMatch[1] : "";
+
+  type StyleSpec = {
+    label: string;
+    color: string;
+    foldColor: string;
+    glyph: "pdf" | "doc" | "sheet" | "ppt" | "image" | "png" | "zip" | "audio" | "video" | "code" | "gear";
+  };
+
+  const extMap: Record<string, StyleSpec> = {
+    pdf: { label: "PDF", color: "#e11d48", foldColor: "#9f1239", glyph: "pdf" },
+    doc: { label: "DOC", color: "#0284c7", foldColor: "#075985", glyph: "doc" },
+    docx: { label: "DOC", color: "#0284c7", foldColor: "#075985", glyph: "doc" },
+    txt: { label: "TXT", color: "#0ea5e9", foldColor: "#0369a1", glyph: "doc" },
+    md: { label: "MD", color: "#0ea5e9", foldColor: "#0369a1", glyph: "doc" },
+    xls: { label: "XLS", color: "#65a30d", foldColor: "#3f6212", glyph: "sheet" },
+    xlsx: { label: "XLS", color: "#65a30d", foldColor: "#3f6212", glyph: "sheet" },
+    csv: { label: "CSV", color: "#65a30d", foldColor: "#3f6212", glyph: "sheet" },
+    ppt: { label: "PPT", color: "#0d9488", foldColor: "#115e59", glyph: "ppt" },
+    pptx: { label: "PPT", color: "#0d9488", foldColor: "#115e59", glyph: "ppt" },
+    jpg: { label: "JPG", color: "#65a30d", foldColor: "#3f6212", glyph: "image" },
+    jpeg: { label: "JPG", color: "#65a30d", foldColor: "#3f6212", glyph: "image" },
+    png: { label: "PNG", color: "#f97316", foldColor: "#c2410c", glyph: "png" },
+    gif: { label: "GIF", color: "#7c3aed", foldColor: "#5b21b6", glyph: "image" },
+    svg: { label: "SVG", color: "#f97316", foldColor: "#c2410c", glyph: "code" },
+    webp: { label: "WEBP", color: "#f59e0b", foldColor: "#b45309", glyph: "image" },
+    raw: { label: "RAW", color: "#e11d48", foldColor: "#9f1239", glyph: "image" },
+    zip: { label: "ZIP", color: "#db2777", foldColor: "#9d174d", glyph: "zip" },
+    rar: { label: "RAR", color: "#db2777", foldColor: "#9d174d", glyph: "zip" },
+    "7z": { label: "7Z", color: "#db2777", foldColor: "#9d174d", glyph: "zip" },
+    mp3: { label: "MP3", color: "#ec4899", foldColor: "#9d174d", glyph: "audio" },
+    wav: { label: "WAV", color: "#7c3aed", foldColor: "#5b21b6", glyph: "audio" },
+    ogg: { label: "OGG", color: "#ec4899", foldColor: "#9d174d", glyph: "audio" },
+    m4a: { label: "M4A", color: "#ec4899", foldColor: "#9d174d", glyph: "audio" },
+    mp4: { label: "MP4", color: "#7c3aed", foldColor: "#5b21b6", glyph: "video" },
+    mov: { label: "MOV", color: "#7c3aed", foldColor: "#5b21b6", glyph: "video" },
+    avi: { label: "AVI", color: "#db2777", foldColor: "#9d174d", glyph: "video" },
+    mkv: { label: "MKV", color: "#7c3aed", foldColor: "#5b21b6", glyph: "video" },
+    js: { label: "JS", color: "#0d9488", foldColor: "#115e59", glyph: "code" },
+    ts: { label: "TS", color: "#0284c7", foldColor: "#075985", glyph: "code" },
+    html: { label: "HTML", color: "#0ea5e9", foldColor: "#0369a1", glyph: "code" },
+    css: { label: "CSS", color: "#f59e0b", foldColor: "#b45309", glyph: "code" },
+    php: { label: "PHP", color: "#f59e0b", foldColor: "#b45309", glyph: "code" },
+    json: { label: "JSON", color: "#0d9488", foldColor: "#115e59", glyph: "code" },
+    exe: { label: "EXE", color: "#f59e0b", foldColor: "#b45309", glyph: "gear" },
+    dll: { label: "DLL", color: "#e11d48", foldColor: "#9f1239", glyph: "gear" },
+  };
+
+  let spec: StyleSpec | undefined = ext ? extMap[ext] : undefined;
+  if (!spec) {
+    if (category === "pdf" || mimeType === "application/pdf") {
+      spec = extMap.pdf;
+    } else if (category === "spreadsheet") {
+      spec = extMap.xls;
+    } else if (category === "photo" || mimeType?.startsWith("image/")) {
+      spec = extMap.jpg;
+    } else if (mimeType?.startsWith("video/")) {
+      spec = extMap.mp4;
+    } else if (mimeType?.startsWith("audio/")) {
+      spec = extMap.mp3;
+    } else if (category === "document") {
+      spec = extMap.doc;
+    } else {
+      spec = {
+        label: ext ? ext.toUpperCase().slice(0, 4) : "FILE",
+        color: "#475569",
+        foldColor: "#1e293b",
+        glyph: "doc",
+      };
+    }
   }
-  if (category === "spreadsheet" || /\.(xlsx|xls|csv)$/i.test(lower)) {
-    return (
-      <div
-        title="Spreadsheet"
-        className="w-5 h-5 rounded-[5px] bg-[#059669] text-white flex items-center justify-center shrink-0 shadow-xs"
-      >
-        <FileSpreadsheet className="w-3 h-3" />
-      </div>
-    );
-  }
-  if (category === "photo" || mimeType?.startsWith("image/")) {
-    return (
-      <div
-        title="Foto"
-        className="w-5 h-5 rounded-[5px] bg-[#d97706] text-white flex items-center justify-center shrink-0 shadow-xs"
-      >
-        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2ZM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5Z" />
-        </svg>
-      </div>
-    );
-  }
-  if (mimeType?.startsWith("video/") || /\.(mp4|mov|avi|mkv|webm)$/i.test(lower)) {
-    return (
-      <div
-        title="Video"
-        className="w-5 h-5 rounded-[5px] bg-[#7c3aed] text-white text-[7.5px] font-extrabold flex items-center justify-center shrink-0 shadow-xs"
-      >
-        VID
-      </div>
-    );
-  }
-  if (mimeType?.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac)$/i.test(lower)) {
-    return (
-      <div
-        title="Audio"
-        className="w-5 h-5 rounded-[5px] bg-[#0284c7] text-white text-[7.5px] font-extrabold flex items-center justify-center shrink-0 shadow-xs"
-      >
-        MP3
-      </div>
-    );
-  }
-  if (/\.(zip|rar|7z|tar|gz)$/i.test(lower)) {
-    return (
-      <div
-        title="Arsip"
-        className="w-5 h-5 rounded-[5px] bg-[#475569] text-white text-[7.5px] font-extrabold flex items-center justify-center shrink-0 shadow-xs"
-      >
-        ZIP
-      </div>
-    );
-  }
-  if (category === "document" || /\.(doc|docx|txt|rtf)$/i.test(lower)) {
-    return (
-      <div
-        title="Dokumen"
-        className="w-5 h-5 rounded-[5px] bg-[#1a56db] text-white flex items-center justify-center shrink-0 shadow-xs"
-      >
-        <FileText className="w-3 h-3" />
-      </div>
-    );
-  }
+
   return (
-    <div className="w-5 h-5 rounded-[5px] bg-slate-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-      <FileText className="w-3 h-3" />
-    </div>
+    <svg
+      className="w-7 h-8 shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
+      viewBox="0 0 32 36"
+      fill="none"
+      aria-label={spec.label}
+    >
+      {/* Folded paper sheet */}
+      <path
+        d="M5 2h15l8 8v23a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"
+        fill="#FFFFFF"
+        stroke="#E2E8F0"
+        strokeWidth="1.2"
+      />
+      {/* Top-right corner fold */}
+      <path d="M20 2v6a2 2 0 0 0 2 2h6L20 2Z" fill="#E2E8F0" />
+
+      {/* Ribbon fold shadow */}
+      <path d="M1 12.5L3 14.5V12.5H1Z" fill={spec.foldColor} />
+      {/* Colored top-left format ribbon */}
+      <rect x="1" y="5.5" width="16.5" height="7.5" rx="1.5" fill={spec.color} />
+      <text
+        x="9.25"
+        y="10.7"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize={spec.label.length >= 4 ? "4.6" : "5.2"}
+        fontWeight="800"
+        fontFamily="system-ui, -apple-system, sans-serif"
+      >
+        {spec.label}
+      </text>
+
+      {/* Center format glyph */}
+      {spec.glyph === "pdf" && (
+        <path
+          d="M15.5 17.5c-.8 3-2.3 5.5-4.5 7.5 2.5-.6 5-.6 8 0-1.6-2-2.6-4.5-3.5-7.5Zm-3 5.2c1.8 1.2 3.6 1.2 6 0"
+          stroke={spec.color}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {spec.glyph === "doc" && (
+        <g stroke={spec.color} strokeWidth="1.6" strokeLinecap="round">
+          <line x1="9" y1="18.5" x2="22" y2="18.5" />
+          <line x1="9" y1="22" x2="22" y2="22" />
+          <line x1="9" y1="25.5" x2="17" y2="25.5" />
+        </g>
+      )}
+      {spec.glyph === "sheet" && (
+        <g stroke={spec.color} strokeWidth="1.3">
+          <rect x="9" y="18" width="13" height="9" rx="1" />
+          <line x1="9" y1="21" x2="22" y2="21" />
+          <line x1="9" y1="24" x2="22" y2="24" />
+          <line x1="15.5" y1="18" x2="15.5" y2="27" />
+        </g>
+      )}
+      {spec.glyph === "ppt" && (
+        <g fill={spec.color}>
+          <path d="M15.5 18a4.8 4.8 0 1 0 4.8 4.8h-4.8V18Z" />
+          <path d="M16.8 16.8v4.5h4.5a4.5 4.5 0 0 0-4.5-4.5Z" opacity="0.7" />
+        </g>
+      )}
+      {spec.glyph === "image" && (
+        <g>
+          <rect x="9" y="18" width="13" height="9.5" rx="1.2" stroke={spec.color} strokeWidth="1.4" />
+          <path d="M10.5 26l3.2-3.8 2.2 2.4 2.4-3 2.7 4.4h-10.5Z" fill={spec.color} />
+          <circle cx="13" cy="20.6" r="1" fill={spec.color} />
+        </g>
+      )}
+      {spec.glyph === "png" && (
+        <g fill={spec.color}>
+          <rect x="10" y="18.5" width="3" height="3" />
+          <rect x="16" y="18.5" width="3" height="3" />
+          <rect x="13" y="21.5" width="3" height="3" />
+          <rect x="10" y="24.5" width="3" height="3" />
+          <rect x="16" y="24.5" width="3" height="3" />
+        </g>
+      )}
+      {spec.glyph === "zip" && (
+        <g fill={spec.color}>
+          <rect x="14" y="17.5" width="3" height="1.8" rx="0.5" />
+          <rect x="14" y="20.2" width="3" height="1.8" rx="0.5" />
+          <rect x="14" y="23" width="3" height="4.5" rx="1" />
+        </g>
+      )}
+      {spec.glyph === "audio" && (
+        <g fill={spec.color}>
+          <circle cx="12.5" cy="26" r="2" />
+          <circle cx="19" cy="24.5" r="2" />
+          <path d="M14 26v-7l6.5-1.5v7" stroke={spec.color} strokeWidth="1.6" fill="none" />
+        </g>
+      )}
+      {spec.glyph === "video" && (
+        <g>
+          <circle cx="15.5" cy="22.8" r="5" stroke={spec.color} strokeWidth="1.5" />
+          <path d="M14 20.5l4 2.3-4 2.3v-4.6Z" fill={spec.color} />
+        </g>
+      )}
+      {spec.glyph === "code" && (
+        <text
+          x="15.5"
+          y="25.5"
+          textAnchor="middle"
+          fill={spec.color}
+          fontSize="8.5"
+          fontWeight="800"
+          fontFamily="monospace"
+        >
+          {"</>"}
+        </text>
+      )}
+      {spec.glyph === "gear" && (
+        <circle cx="15.5" cy="22.8" r="3.6" stroke={spec.color} strokeWidth="2.2" strokeDasharray="2 1.4" />
+      )}
+    </svg>
   );
 }
 
