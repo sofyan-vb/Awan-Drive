@@ -2072,11 +2072,16 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                           <div
                             key={folder.id}
                             onClick={() => setActiveFolder(folder)}
-                            className="group text-left relative pt-2 cursor-pointer"
+                            className="group text-left relative pt-3 cursor-pointer transition-transform duration-200 hover:-translate-y-1"
                           >
-                            {/* Folder Tab Shape */}
-                            <div className="w-16 h-2.5 rounded-t-md ml-0 transition-colors bg-slate-200/80 dark:bg-[#1b2234] group-hover:bg-[#1a56db]" />
-                            <div className="rounded-b-xl rounded-tr-xl p-3.5 transition-colors shadow-sm group-hover:shadow-md relative bg-white dark:bg-[#1b2234] border border-slate-200/80 dark:border-slate-800 group-hover:border-[#1a56db] group-hover:bg-[#1a56db] text-slate-800 dark:text-slate-100 group-hover:text-white">
+                            {/* 3D Back Tab & Folder Rim */}
+                            <div className="relative flex items-end">
+                              <div className="w-20 h-3.5 rounded-t-lg ml-0 transition-colors bg-gradient-to-b from-slate-200 to-slate-300/90 dark:from-slate-700 dark:to-slate-800 border border-b-0 border-slate-300/80 dark:border-slate-700 group-hover:from-[#1649b8] group-hover:to-[#1a56db] group-hover:border-[#1649b8] shadow-xs" />
+                              {/* Subtle paper sheet edge peeking out */}
+                              <div className="flex-1 h-1.5 mr-2 rounded-tr-md bg-slate-100/90 dark:bg-slate-800/70 border-t border-r border-slate-200/80 dark:border-slate-700/80 group-hover:bg-blue-200/80 group-hover:border-blue-300/40 transition-colors" />
+                            </div>
+                            {/* 3D Front Folder Flap */}
+                            <div className="rounded-b-2xl rounded-tr-xl p-3.5 transition-all duration-200 relative bg-gradient-to-b from-white via-[#fafbfd] to-[#eef2f7] dark:from-[#1e263b] dark:to-[#161d2e] border border-slate-200/90 border-b-[3px] border-b-slate-300/80 dark:border-slate-700 dark:border-b-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_18px_-6px_rgba(15,23,42,0.14),0_2px_6px_-1px_rgba(15,23,42,0.06)] group-hover:from-[#2563eb] group-hover:via-[#1a56db] group-hover:to-[#1444b0] group-hover:border-[#1a56db] group-hover:border-b-[#0f3896] group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_16px_28px_-8px_rgba(26,86,219,0.45)] text-slate-800 dark:text-slate-100 group-hover:text-white">
                               <div className="flex items-center justify-between mb-1.5">
                                 <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-blue-100 transition-colors">
                                   {t("Dibagikan ke", "Shared With")}
