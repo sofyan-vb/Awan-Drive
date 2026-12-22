@@ -1,11 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { APP_CONFIG } from "./config";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-export const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+const BASE_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "awandrive")
+  : process.cwd();
+
+const DATA_DIR = path.join(BASE_DIR, "data");
+export const UPLOAD_DIR = path.join(BASE_DIR, "uploads");
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
