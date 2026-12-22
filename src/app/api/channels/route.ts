@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { getAuthenticatedUser } from "@/lib/session-user";
 import { getDb } from "@/lib/db";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase-admin";
 
 export async function GET(request: Request) {
   const user = await getAuthenticatedUser();
@@ -9,6 +10,44 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const channelId = searchParams.get("channelId");
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseAdmin();
+    const { data: memberships } = await supabase
+      .from("channel_members")
+      .select("channel_id")
+      .eq("user_id", user.id);
+    const ids = (memberships ?? []).map((m) => String((m as { channel_id: string }).channel_id));
+
+    const [{ data: channels }, { data: messages }, { data: users }] = await Promise.all([
+      ids.length > 0
+        ? supabase
+            .from("channels")
+            .select("*")
+            .in("id", ids)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] }),
+      channelId
+        ? supabase
+            .from("channel_messages")
+            .select("*")
+            .eq("channel_id", channelId)
+            .order("created_at", { ascending: true })
+        : Promise.resolve({ data: [] }),
+      supabase
+        .from("users")
+        .select("id, name, email")
+        .neq("id", user.id)
+        .order("name", { ascending: true }),
+    ]);
+
+    return NextResponse.json({
+      channels: channels ?? [],
+      messages: messages ?? [],
+      users: users ?? [],
+    });
+  }
+
   const db = getDb();
 
   const channels = db
@@ -52,8 +91,122 @@ export async function POST(request: Request) {
     allowMemberPost?: boolean;
   };
 
-  const db = getDb();
   const now = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseAdmin();
+    if (body.action === "create") {
+      const name = body.name?.trim();
+      if (!name) return NextResponse.json({ error: "Nama channel wajib diisi" }, { status: 400 });
+
+      const id = crypto.randomUUID();
+      const inviteCode = crypto.randomBytes(3).toString("hex").toUpperCase();
+      const { data: channel, error } = await supabase
+        .from("channels")
+        .insert({
+          id,
+          owner_id: user.id,
+          name,
+          description: body.description?.trim() || "Ruang berbagi file",
+          invite_code: inviteCode,
+          created_at: now,
+        })
+        .select("*")
+        .single();
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+      const memberIds = new Set<string>([user.id]);
+      if (Array.isArray(body.memberIds)) {
+        for (const mid of body.memberIds) {
+          if (mid) memberIds.add(mid);
+        }
+      }
+      if (Array.isArray(body.inviteEmails) && body.inviteEmails.length > 0) {
+        const cleanEmails = body.inviteEmails
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean);
+        if (cleanEmails.length > 0) {
+          const { data: matched } = await supabase
+            .from("users")
+            .select("id, email");
+          for (const u of matched ?? []) {
+            if (cleanEmails.includes(String(u.email).toLowerCase())) {
+              memberIds.add(String(u.id));
+            }
+          }
+        }
+      }
+      await supabase.from("channel_members").upsert(
+        Array.from(memberIds).map((uid) => ({
+          channel_id: id,
+          user_id: uid,
+          joined_at: now,
+        })),
+        { onConflict: "channel_id,user_id" }
+      );
+      return NextResponse.json({ channel }, { status: 201 });
+    }
+
+    if (body.action === "join") {
+      const code = body.inviteCode?.trim().toUpperCase();
+      if (!code) return NextResponse.json({ error: "Kode undangan wajib diisi" }, { status: 400 });
+      const { data: channel } = await supabase
+        .from("channels")
+        .select("*")
+        .eq("invite_code", code)
+        .maybeSingle();
+      if (!channel) {
+        return NextResponse.json({ error: "Channel dengan kode tersebut tidak ditemukan" }, { status: 404 });
+      }
+      await supabase.from("channel_members").upsert(
+        { channel_id: channel.id, user_id: user.id, joined_at: now },
+        { onConflict: "channel_id,user_id" }
+      );
+      return NextResponse.json({ channel });
+    }
+
+    if (body.action === "message") {
+      if (!body.channelId || !body.content?.trim()) {
+        return NextResponse.json({ error: "Pesan tidak boleh kosong" }, { status: 400 });
+      }
+      let fileName: string | null = null;
+      let fileSize: number | null = null;
+      if (body.fileId) {
+        const { data: f } = await supabase
+          .from("files")
+          .select("name, size_bytes")
+          .eq("id", body.fileId)
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (f) {
+          fileName = f.name;
+          fileSize = f.size_bytes;
+        }
+      }
+      const msgId = crypto.randomUUID();
+      const { data: message, error } = await supabase
+        .from("channel_messages")
+        .insert({
+          id: msgId,
+          channel_id: body.channelId,
+          user_id: user.id,
+          user_name: user.name,
+          user_avatar: user.avatar_url,
+          content: body.content.trim(),
+          file_id: body.fileId ?? null,
+          file_name: fileName,
+          file_size: fileSize,
+          created_at: now,
+        })
+        .select("*")
+        .single();
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ message }, { status: 201 });
+    }
+    return NextResponse.json({ error: "Aksi tidak valid" }, { status: 400 });
+  }
+
+  const db = getDb();
 
   if (body.action === "create") {
     const name = body.name?.trim();

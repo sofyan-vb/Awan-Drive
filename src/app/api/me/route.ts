@@ -1,11 +1,41 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/session-user";
 import { getDb } from "@/lib/db";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase-admin";
 
 export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
+  }
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseAdmin();
+    const [{ count: pendingTransfers }, { data: photoFiles }] = await Promise.all([
+      supabase
+        .from("transfers")
+        .select("*", { count: "exact", head: true })
+        .ilike("recipient_email", user.email)
+        .eq("status", "pending"),
+      supabase
+        .from("files")
+        .select("size_bytes")
+        .eq("user_id", user.id)
+        .eq("category", "photo")
+        .eq("is_trashed", 0),
+    ]);
+
+    const photoBytes = (photoFiles ?? []).reduce(
+      (sum, f) => sum + Number((f as { size_bytes: number }).size_bytes ?? 0),
+      0
+    );
+
+    return NextResponse.json({
+      authenticated: true,
+      user,
+      photoBytes,
+      pendingTransfers: pendingTransfers ?? 0,
+    });
   }
 
   const db = getDb();

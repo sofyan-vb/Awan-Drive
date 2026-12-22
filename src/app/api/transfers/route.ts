@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { getAuthenticatedUser } from "@/lib/session-user";
 import { getDb } from "@/lib/db";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase-admin";
 
 function ensureTransfersSchema(db: ReturnType<typeof getDb>) {
   try {
@@ -15,9 +16,34 @@ export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const nowIso = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseAdmin();
+    await supabase
+      .from("transfers")
+      .update({ status: "expired" })
+      .eq("status", "pending")
+      .not("expires_at", "is", null)
+      .lt("expires_at", nowIso);
+
+    const [{ data: incoming }, { data: outgoing }] = await Promise.all([
+      supabase
+        .from("transfers")
+        .select("*")
+        .ilike("recipient_email", user.email)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("transfers")
+        .select("*")
+        .eq("sender_id", user.id)
+        .order("created_at", { ascending: false }),
+    ]);
+    return NextResponse.json({ incoming: incoming ?? [], outgoing: outgoing ?? [] });
+  }
+
   const db = getDb();
   ensureTransfersSchema(db);
-  const nowIso = new Date().toISOString();
   db.prepare(
     "UPDATE transfers SET status = 'expired' WHERE status = 'pending' AND expires_at IS NOT NULL AND expires_at < ?"
   ).run(nowIso);
@@ -50,6 +76,45 @@ export async function POST(request: Request) {
     );
   }
 
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const expiresAt =
+    typeof body.expiresInHours === "number" && body.expiresInHours > 0
+      ? new Date(Date.now() + body.expiresInHours * 3600 * 1000).toISOString()
+      : null;
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseAdmin();
+    const { data: file } = await supabase
+      .from("files")
+      .select("id, name, size_bytes")
+      .eq("id", body.fileId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!file) {
+      return NextResponse.json({ error: "File tidak ditemukan" }, { status: 404 });
+    }
+    const { data: transfer, error } = await supabase
+      .from("transfers")
+      .insert({
+        id,
+        sender_id: user.id,
+        sender_email: user.email,
+        recipient_email: recipientEmail,
+        file_id: file.id,
+        file_name: file.name,
+        file_size: file.size_bytes,
+        note: body.note?.trim() ?? "",
+        status: "pending",
+        expires_at: expiresAt,
+        created_at: now,
+      })
+      .select("*")
+      .single();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ transfer }, { status: 201 });
+  }
+
   const db = getDb();
   ensureTransfersSchema(db);
   const file = db
@@ -59,13 +124,6 @@ export async function POST(request: Request) {
   if (!file) {
     return NextResponse.json({ error: "File tidak ditemukan" }, { status: 404 });
   }
-
-  const id = crypto.randomUUID();
-  const now = new Date().toISOString();
-  const expiresAt =
-    typeof body.expiresInHours === "number" && body.expiresInHours > 0
-      ? new Date(Date.now() + body.expiresInHours * 3600 * 1000).toISOString()
-      : null;
 
   db.prepare(
     `INSERT INTO transfers (id, sender_id, sender_email, recipient_email, file_id, file_name, file_size, note, status, expires_at, created_at)
@@ -94,6 +152,31 @@ export async function PATCH(request: Request) {
   const body = (await request.json()) as { id?: string; status?: "accepted" | "declined" };
   if (!body.id || !body.status) {
     return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 });
+  }
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseAdmin();
+    const { data: existing } = await supabase
+      .from("transfers")
+      .select("expires_at")
+      .eq("id", body.id)
+      .ilike("recipient_email", user.email)
+      .maybeSingle();
+
+    if (existing?.expires_at && existing.expires_at < new Date().toISOString()) {
+      await supabase
+        .from("transfers")
+        .update({ status: "expired" })
+        .eq("id", body.id);
+      return NextResponse.json({ error: "Kiriman sudah kedaluwarsa" }, { status: 400 });
+    }
+
+    await supabase
+      .from("transfers")
+      .update({ status: body.status })
+      .eq("id", body.id)
+      .ilike("recipient_email", user.email);
+    return NextResponse.json({ ok: true });
   }
 
   const db = getDb();

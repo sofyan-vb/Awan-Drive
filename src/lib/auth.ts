@@ -1,6 +1,6 @@
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-import { getDb, upsertGoogleUser, type DbUser } from "./db";
+import { findUserByEmailAsync, upsertGoogleUserAsync } from "./store";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -19,7 +19,7 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async signIn({ user }) {
       if (!user.email) return false;
-      upsertGoogleUser({
+      await upsertGoogleUserAsync({
         email: user.email,
         name: user.name ?? user.email.split("@")[0],
         avatarUrl: user.image,
@@ -28,9 +28,7 @@ export const authOptions: NextAuthOptions = {
     },
     async jwt({ token, user }) {
       if (user?.email) {
-        const dbUser = getDb()
-          .prepare("SELECT id FROM users WHERE email = ?")
-          .get(user.email) as { id: string } | undefined;
+        const dbUser = await findUserByEmailAsync(user.email);
         if (dbUser) {
           token.userId = dbUser.id;
         }
@@ -39,9 +37,7 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       if (session.user && token.email) {
-        const dbUser = getDb()
-          .prepare("SELECT * FROM users WHERE email = ?")
-          .get(token.email) as DbUser | undefined;
+        const dbUser = await findUserByEmailAsync(token.email);
         if (dbUser) {
           (session.user as { id?: string; role?: string }).id = dbUser.id;
           (session.user as { id?: string; role?: string }).role = dbUser.role;
