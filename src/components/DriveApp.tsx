@@ -2327,17 +2327,6 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                         ? `SAMPAH (${folders.length + filteredFiles.length})`
                         : `FILE (${filteredFiles.length})`}
                     </h2>
-                    {activeTab === "trash" &&
-                      (filteredFiles.length > 0 || folders.length > 0) && (
-                        <button
-                          type="button"
-                          onClick={handleEmptyTrash}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-semibold hover:bg-rose-100 dark:hover:bg-rose-950/60 transition"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Kosongkan Sampah</span>
-                        </button>
-                      )}
                   </div>
 
                   {activeTab === "trash" && folders.length > 0 && (
@@ -2485,66 +2474,95 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                             <div className="flex items-start justify-between gap-2">
                               <FileTypeIcon category={file.category} mimeType={file.mime_type} name={file.name} />
                               <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setPreviewFile(file);
-                                  }}
-                                  title="Pratinjau"
-                                  className="p-1.5 text-slate-400 hover:text-[#1a56db]"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    copyShareLink(file);
-                                  }}
-                                  title="Salin tautan"
-                                  className="p-1.5 text-slate-400 hover:text-[#1a56db]"
-                                >
-                                  <Link2 className="w-4 h-4" />
-                                </button>
-                                <a
-                                  href={`/api/files/${file.id}/download`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  title="Unduh"
-                                  className="p-1.5 text-slate-400 hover:text-[#1a56db]"
-                                >
-                                  <Download className="w-4 h-4" />
-                                </a>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openSendToChannelModal(file);
-                                  }}
-                                  title="Kirim ke Channel Publik"
-                                  className="p-1.5 text-slate-400 hover:text-[#1a56db]"
-                                >
-                                  <Hash className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleFileStar(file);
-                                  }}
-                                  title={file.is_starred ? "Hapus bintang" : "Tambahkan bintang"}
-                                  className={`p-1.5 ${
-                                    file.is_starred
-                                      ? "text-amber-400"
-                                      : "text-slate-400 hover:text-amber-400"
-                                  }`}
-                                >
-                                  <Star
-                                    className={`w-4 h-4 ${
-                                      file.is_starred ? "fill-amber-400" : ""
-                                    }`}
-                                  />
-                                </button>
+                                {activeTab === "trash" ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleFileTrash(file, false);
+                                      }}
+                                      title="Pulihkan"
+                                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                    >
+                                      <RotateCcw className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteFilePermanent(file);
+                                      }}
+                                      title="Hapus Permanen"
+                                      className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setPreviewFile(file);
+                                      }}
+                                      title="Pratinjau"
+                                      className="p-1.5 text-slate-400 hover:text-[#1a56db]"
+                                    >
+                                      <Eye className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        copyShareLink(file);
+                                      }}
+                                      title="Salin tautan"
+                                      className="p-1.5 text-slate-400 hover:text-[#1a56db]"
+                                    >
+                                      <Link2 className="w-4 h-4" />
+                                    </button>
+                                    <a
+                                      href={`/api/files/${file.id}/download`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      title="Unduh"
+                                      className="p-1.5 text-slate-400 hover:text-[#1a56db]"
+                                    >
+                                      <Download className="w-4 h-4" />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openSendToChannelModal(file);
+                                      }}
+                                      title="Kirim ke Channel Publik"
+                                      className="p-1.5 text-slate-400 hover:text-[#1a56db]"
+                                    >
+                                      <Hash className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleFileStar(file);
+                                      }}
+                                      title={file.is_starred ? "Hapus bintang" : "Tambahkan bintang"}
+                                      className={`p-1.5 ${
+                                        file.is_starred
+                                          ? "text-amber-400"
+                                          : "text-slate-400 hover:text-amber-400"
+                                      }`}
+                                    >
+                                      <Star
+                                        className={`w-4 h-4 ${
+                                          file.is_starred ? "fill-amber-400" : ""
+                                        }`}
+                                      />
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             </div>
                             <div>
@@ -2606,6 +2624,32 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                                   {formatBytes(file.size_bytes)}
                                 </td>
                                 <td className="py-3 pl-3 pr-4 text-right">
+                                  {activeTab === "trash" ? (
+                                    <div className="inline-flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          toggleFileTrash(file, false);
+                                        }}
+                                        title="Pulihkan"
+                                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                      >
+                                        <RotateCcw className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          deleteFilePermanent(file);
+                                        }}
+                                        title="Hapus Permanen"
+                                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  ) : (
                                   <div className="relative inline-flex items-center gap-1">
                                     <button
                                       type="button"
@@ -2736,39 +2780,19 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
                                         <span>Pindahkan ke Folder</span>
                                       </button>
                                       <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
-                                      {activeTab === "trash" ? (
-                                        <>
-                                          <button
-                                            type="button"
-                                            onClick={() => toggleFileTrash(file, false)}
-                                            className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-emerald-600"
-                                          >
-                                            <RotateCcw className="w-3.5 h-3.5" />
-                                            <span>Pulihkan</span>
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => deleteFilePermanent(file)}
-                                            className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600"
-                                          >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                            <span>Hapus Permanen</span>
-                                          </button>
-                                        </>
-                                      ) : (
-                                        <button
-                                          type="button"
-                                          onClick={() => toggleFileTrash(file, true)}
-                                          className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600"
-                                        >
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                          <span>Pindahkan ke sampah</span>
-                                        </button>
-                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleFileTrash(file, true)}
+                                        className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span>Pindahkan ke sampah</span>
+                                      </button>
                                     </div>
                                       </>
                                     )}
                                   </div>
+                                  )}
                                 </td>
                               </tr>
                             );
