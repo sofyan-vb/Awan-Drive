@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { APP_CONFIG } from "./config";
+import { sendAccessRequestNotification } from "./mailer";
 
 const BASE_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), "awandrive")
@@ -137,6 +138,11 @@ function initSchema(db: DatabaseSync) {
   } catch {
     // Column already exists on newer databases
   }
+  try {
+    db.exec("ALTER TABLE users ADD COLUMN access_status TEXT NOT NULL DEFAULT 'approved';");
+  } catch {
+    // Column already exists on newer databases
+  }
 }
 
 export function getDb(): DatabaseSync {
@@ -154,6 +160,7 @@ export interface DbUser {
   name: string;
   avatar_url: string | null;
   role: string;
+  access_status?: "pending" | "approved" | "rejected";
   quota_bytes: number;
   used_bytes: number;
   is_active: number;
@@ -173,23 +180,35 @@ export function upsertGoogleUser(params: {
     .get(params.email) as DbUser | undefined;
 
   if (existing) {
+    const isAdmin = existing.email.toLowerCase() === (process.env.ADMIN_EMAIL || "sofyanvabregas@gmail.com").toLowerCase();
     db.prepare(
-      "UPDATE users SET name = ?, avatar_url = ?, updated_at = ? WHERE id = ?"
-    ).run(params.name, params.avatarUrl ?? existing.avatar_url, now, existing.id);
+      "UPDATE users SET name = ?, avatar_url = ?, role = ?, access_status = ?, updated_at = ? WHERE id = ?"
+    ).run(
+      params.name,
+      params.avatarUrl ?? existing.avatar_url,
+      isAdmin ? "admin" : existing.role,
+      isAdmin ? "approved" : (existing.access_status ?? "approved"),
+      now,
+      existing.id
+    );
     return db
       .prepare("SELECT * FROM users WHERE id = ?")
       .get(existing.id) as unknown as DbUser;
   }
 
+  const adminEmail = (process.env.ADMIN_EMAIL || "sofyanvabregas@gmail.com").toLowerCase();
+  const isAdmin = params.email.toLowerCase() === adminEmail;
   const userId = crypto.randomUUID();
   db.prepare(
-    `INSERT INTO users (id, email, name, avatar_url, role, quota_bytes, used_bytes, is_active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'user', ?, 0, 1, ?, ?)`
+    `INSERT INTO users (id, email, name, avatar_url, role, access_status, quota_bytes, used_bytes, is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)`
   ).run(
     userId,
     params.email,
     params.name,
     params.avatarUrl ?? null,
+    isAdmin ? "admin" : "user",
+    isAdmin ? "approved" : "pending",
     APP_CONFIG.defaultQuotaBytes,
     now,
     now
@@ -207,6 +226,13 @@ export function upsertGoogleUser(params: {
   );
   for (const folder of starterFolders) {
     insertFolder.run(crypto.randomUUID(), userId, folder.name, folder.shared, now, now);
+  }
+
+  if (!isAdmin) {
+    void sendAccessRequestNotification({
+      requesterEmail: params.email,
+      requesterName: params.name,
+    });
   }
 
   return db

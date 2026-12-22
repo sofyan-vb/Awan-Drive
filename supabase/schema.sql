@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   name TEXT NOT NULL,
   avatar_url TEXT,
   role TEXT NOT NULL DEFAULT 'user',
+  access_status TEXT NOT NULL DEFAULT 'pending',
   quota_bytes BIGINT NOT NULL DEFAULT 21474836480,
   used_bytes BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

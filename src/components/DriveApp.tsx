@@ -32,6 +32,7 @@ import {
   RotateCcw,
   Search,
   Send,
+  ShieldCheck,
   Star,
   Sun,
   Trash2,
@@ -58,8 +59,19 @@ interface UserInfo {
   email: string;
   name: string;
   avatar_url: string | null;
+  role?: string;
   quota_bytes: number;
   used_bytes: number;
+}
+
+interface AccessUserItem {
+  id: string;
+  email: string;
+  name: string;
+  avatar_url: string | null;
+  role: string;
+  access_status: "pending" | "approved" | "rejected";
+  created_at: string;
 }
 
 interface SharedUserInfo {
@@ -397,10 +409,16 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [loadingCore, setLoadingCore] = useState(true);
+  const [initializing, setInitializing] = useState(true);
+  const [initStep, setInitStep] = useState("Menyinkronkan Drive Anda...");
   const [loadingChannels, setLoadingChannels] = useState(false);
   const [loadingTransfers, setLoadingTransfers] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [accessRequestsOpen, setAccessRequestsOpen] = useState(false);
+  const [accessRequests, setAccessRequests] = useState<AccessUserItem[]>([]);
+  const [pendingAccessCount, setPendingAccessCount] = useState(0);
+  const [loadingAccessRequests, setLoadingAccessRequests] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
 
   // Channels state
@@ -523,11 +541,23 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
         fetch(`/api/files?${params.toString()}`),
       ]);
 
+      setInitStep("Menyiapkan profil, folder, dan daftar file...");
       if (meRes.ok) {
         const meData = await meRes.json();
         setUser(meData.user);
         setPhotoBytes(meData.photoBytes ?? 0);
         setPendingTransfers(meData.pendingTransfers ?? 0);
+        if (meData.user?.role === "admin") {
+          fetch("/api/access-requests")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d) {
+                setAccessRequests(d.users ?? []);
+                setPendingAccessCount(d.pendingCount ?? 0);
+              }
+            })
+            .catch(() => {});
+        }
       }
       if (foldersRes.ok) {
         const fData = await foldersRes.json();
@@ -539,6 +569,7 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
       }
     } finally {
       setLoadingCore(false);
+      setInitializing(false);
     }
   }, [activeTab, activeFolder, searchQuery]);
 
@@ -1133,6 +1164,39 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
     fetchCoreData();
   };
 
+  const fetchAccessRequests = useCallback(async () => {
+    setLoadingAccessRequests(true);
+    try {
+      const res = await fetch("/api/access-requests");
+      if (res.ok) {
+        const data = await res.json();
+        setAccessRequests(data.users ?? []);
+        setPendingAccessCount(data.pendingCount ?? 0);
+      }
+    } finally {
+      setLoadingAccessRequests(false);
+    }
+  }, []);
+
+  const handleAccessDecision = async (
+    userId: string,
+    accessStatus: "approved" | "rejected"
+  ) => {
+    const res = await fetch("/api/access-requests", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, accessStatus }),
+    });
+    if (res.ok) {
+      showToast(
+        accessStatus === "approved"
+          ? "Akses pengguna disetujui"
+          : "Akses pengguna ditolak"
+      );
+      fetchAccessRequests();
+    }
+  };
+
   const quotaPct = useMemo(() => {
     if (!user || !user.quota_bytes) return 0;
     return Math.min(100, Math.round((user.used_bytes / user.quota_bytes) * 100));
@@ -1201,6 +1265,40 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
   }[activeTab];
 
   const userInitial = user?.name?.charAt(0).toUpperCase() || "A";
+
+  if (initializing) {
+    return (
+      <div className="min-h-screen w-full bg-[#f8fafc] dark:bg-[#0f1420] flex items-center justify-center p-4">
+        <div className="w-full max-w-sm bg-white dark:bg-[#171e2e] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-lg p-7 text-center space-y-4">
+          <div className="flex items-center justify-center gap-2.5">
+            <svg className="w-9 h-9 shrink-0" viewBox="0 0 87.3 78" fill="none">
+              <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5l5.4 9.35z" fill="#0066DA" />
+              <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 0 0 0 53h27.5l16.15-28z" fill="#00AC47" />
+              <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5 7.9 12.3z" fill="#EA4335" />
+              <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2L43.65 25z" fill="#00832D" />
+              <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2L59.8 53z" fill="#2684FC" />
+              <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5L73.4 26.5z" fill="#FFBA00" />
+              <circle cx="43.65" cy="43" r="17" fill="#1a56db" stroke="#FFFFFF" strokeWidth="2.5" />
+              <path d="M51.8 48.5H36.2a5.5 5.5 0 0 1-.65-10.96 7.2 7.2 0 0 1 13.95 1.72 4.7 4.7 0 0 1 2.3 9.24Z" fill="#FFFFFF" />
+            </svg>
+            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+              {APP_CONFIG.name}
+            </span>
+          </div>
+          <div className="flex items-center justify-center gap-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <Loader2 className="w-4 h-4 text-[#1a56db] animate-spin shrink-0" />
+            <span>{initStep}</span>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            {t(
+              "Memuat ulang daftar file, folder, dan notifikasi akun Anda...",
+              "Reloading your files, folders, and account notifications..."
+            )}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-white dark:bg-[#121622]">
@@ -1450,6 +1548,25 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4 text-slate-500 dark:text-slate-300">
+              {user?.role === "admin" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccessRequestsOpen(true);
+                    fetchAccessRequests();
+                  }}
+                  title={t("Persetujuan Akses Pengguna", "User Access Approvals")}
+                  className="relative p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                >
+                  <ShieldCheck className="w-[18px] h-[18px] text-[#1a56db] dark:text-blue-400" />
+                  {pendingAccessCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
+                      {pendingAccessCount}
+                    </span>
+                  )}
+                </button>
+              )}
+
               <div className="relative">
                 <button
                   type="button"
@@ -3977,6 +4094,110 @@ export function DriveApp({ initialTab = "drive" }: { initialTab?: NavTab }) {
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Admin Access Requests Modal */}
+      {accessRequestsOpen && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#1a56db]" />
+                <h3 className="font-bold text-slate-800 dark:text-white text-sm">
+                  {t("Persetujuan Akses Pengguna", "User Access Approvals")}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccessRequestsOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {loadingAccessRequests ? (
+              <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
+                <Loader2 className="w-4 h-4 text-[#1a56db] animate-spin" />
+                <span>{t("Memuat daftar pengguna...", "Loading users...")}</span>
+              </div>
+            ) : accessRequests.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-400">
+                {t(
+                  "Belum ada pengguna lain yang mengajukan akses.",
+                  "No other users have requested access yet."
+                )}
+              </p>
+            ) : (
+              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                {accessRequests.map((u) => (
+                  <div
+                    key={u.id}
+                    className="py-3 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-[#1a56db] text-white font-bold flex items-center justify-center shrink-0">
+                        {u.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-800 dark:text-white truncate">
+                          {u.name}
+                        </p>
+                        <p className="text-slate-400 truncate">{u.email}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {u.access_status === "approved" ? (
+                        <>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 font-semibold">
+                            {t("Disetujui", "Approved")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleAccessDecision(u.id, "rejected")}
+                            className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 font-semibold hover:bg-rose-100"
+                          >
+                            {t("Cabut", "Revoke")}
+                          </button>
+                        </>
+                      ) : u.access_status === "rejected" ? (
+                        <>
+                          <span className="px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 font-semibold">
+                            {t("Ditolak", "Rejected")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleAccessDecision(u.id, "approved")}
+                            className="px-2.5 py-1 rounded-lg bg-[#1a56db] text-white font-semibold hover:bg-blue-700"
+                          >
+                            {t("Setujui", "Approve")}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleAccessDecision(u.id, "approved")}
+                            className="px-3 py-1 rounded-lg bg-[#1a56db] text-white font-semibold hover:bg-blue-700"
+                          >
+                            {t("Setujui", "Approve")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAccessDecision(u.id, "rejected")}
+                            className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-200"
+                          >
+                            {t("Tolak", "Reject")}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
