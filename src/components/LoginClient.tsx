@@ -30,32 +30,83 @@ export function LoginClient({ isGoogleConfigured }: { isGoogleConfigured: boolea
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#c5e3f8] via-[#dfeffb] to-[#f4f9fe] relative overflow-hidden flex flex-col items-center justify-between px-4 py-8">
-      {/* Sky & Fluffy Clouds Background (Matching Reference Image) */}
+    <div className="min-h-screen bg-gradient-to-b from-[#9fd1f5] via-[#c7e5fa] to-[#dceffc] relative overflow-hidden flex flex-col items-center justify-between px-4 py-8">
+      {/* Sky & Fluffy Cumulus Clouds Background (Matching Reference Image) */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        {/* Soft atmospheric sunlight glow behind card */}
-        <div className="absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full bg-white/45 blur-3xl" />
-
         {/* Concentric subtle white arc rings */}
-        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full border border-white/55" />
-        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[780px] rounded-full border border-white/45" />
-        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1060px] h-[1060px] rounded-full border border-white/30" />
+        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full border border-white/60" />
+        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[760px] h-[760px] rounded-full border border-white/45" />
+        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1040px] h-[1040px] rounded-full border border-white/30" />
 
-        {/* Soft layered fluffy clouds along bottom */}
-        <div className="absolute -bottom-24 -left-24 w-[480px] h-[300px] rounded-full bg-white/85 blur-2xl" />
-        <div className="absolute -bottom-20 left-[12%] w-[420px] h-[260px] rounded-full bg-white/90 blur-2xl" />
-        <div className="absolute -bottom-28 left-[32%] w-[520px] h-[300px] rounded-full bg-white/80 blur-3xl" />
-        <div className="absolute -bottom-20 right-[12%] w-[440px] h-[270px] rounded-full bg-white/90 blur-2xl" />
-        <div className="absolute -bottom-24 -right-20 w-[480px] h-[310px] rounded-full bg-white/85 blur-2xl" />
+        {/* Realistic Fluffy Cumulus Clouds SVG Layer */}
+        <svg
+          className="absolute inset-x-0 bottom-0 w-full h-[68vh] min-h-[420px]"
+          viewBox="0 0 1440 620"
+          preserveAspectRatio="xMidYMax slice"
+          fill="none"
+        >
+          <defs>
+            <filter id="cloudSoft" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="12" />
+            </filter>
+            <filter id="cloudTexture" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="4" seed="7" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="34" xChannelSelector="R" yChannelSelector="G" />
+              <feGaussianBlur stdDeviation="5" />
+            </filter>
+            <linearGradient id="cloudLit" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+              <stop offset="65%" stopColor="#F1F7FD" stopOpacity="0.94" />
+              <stop offset="100%" stopColor="#C8DDF0" stopOpacity="0.88" />
+            </linearGradient>
+            <linearGradient id="cloudShadow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#E6F1FB" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#B4CFE8" stopOpacity="0.65" />
+            </linearGradient>
+          </defs>
 
-        {/* Mid-low cloud puffs for natural depth */}
-        <div className="absolute bottom-10 left-[4%] w-64 h-40 rounded-full bg-white/65 blur-2xl" />
-        <div className="absolute bottom-16 left-[18%] w-52 h-36 rounded-full bg-white/55 blur-xl" />
-        <div className="absolute bottom-12 right-[6%] w-72 h-44 rounded-full bg-white/65 blur-2xl" />
-        <div className="absolute bottom-20 right-[20%] w-48 h-32 rounded-full bg-white/50 blur-xl" />
+          {/* Distant soft cloud haze */}
+          <g filter="url(#cloudSoft)" opacity="0.8">
+            <circle cx="150" cy="430" r="140" fill="#FFFFFF" />
+            <circle cx="340" cy="390" r="160" fill="#FFFFFF" />
+            <circle cx="1100" cy="370" r="170" fill="#FFFFFF" />
+            <circle cx="1320" cy="420" r="150" fill="#FFFFFF" />
+          </g>
 
-        {/* Crisp bottom cloud base */}
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white via-white/80 to-transparent" />
+          {/* Mid-layer shaded cumulus undersides */}
+          <g filter="url(#cloudTexture)" opacity="0.85">
+            <circle cx="90" cy="470" r="130" fill="url(#cloudShadow)" />
+            <circle cx="240" cy="430" r="145" fill="url(#cloudShadow)" />
+            <circle cx="420" cy="495" r="120" fill="url(#cloudShadow)" />
+            <circle cx="720" cy="510" r="155" fill="url(#cloudShadow)" />
+            <circle cx="1010" cy="480" r="135" fill="url(#cloudShadow)" />
+            <circle cx="1210" cy="420" r="155" fill="url(#cloudShadow)" />
+            <circle cx="1370" cy="465" r="130" fill="url(#cloudShadow)" />
+          </g>
+
+          {/* Foreground sunlit fluffy white cumulus clouds */}
+          <g filter="url(#cloudTexture)">
+            {/* Left towering cloud bank */}
+            <circle cx="40" cy="510" r="135" fill="url(#cloudLit)" />
+            <circle cx="170" cy="455" r="130" fill="url(#cloudLit)" />
+            <circle cx="290" cy="515" r="125" fill="url(#cloudLit)" />
+            <circle cx="420" cy="555" r="115" fill="url(#cloudLit)" />
+
+            {/* Center low cloud mist */}
+            <circle cx="580" cy="575" r="120" fill="url(#cloudLit)" />
+            <circle cx="720" cy="555" r="130" fill="url(#cloudLit)" />
+            <circle cx="870" cy="575" r="120" fill="url(#cloudLit)" />
+
+            {/* Right towering cloud bank */}
+            <circle cx="1030" cy="525" r="125" fill="url(#cloudLit)" />
+            <circle cx="1170" cy="465" r="140" fill="url(#cloudLit)" />
+            <circle cx="1310" cy="445" r="135" fill="url(#cloudLit)" />
+            <circle cx="1420" cy="515" r="130" fill="url(#cloudLit)" />
+          </g>
+
+          {/* Solid white bottom cloud floor */}
+          <rect x="0" y="565" width="1440" height="70" fill="#FFFFFF" opacity="0.9" filter="url(#cloudSoft)" />
+        </svg>
       </div>
 
       {/* Top Brand Header (Like Scholarly Reference) */}
