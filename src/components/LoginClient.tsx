@@ -5,6 +5,19 @@ import { signIn } from "next-auth/react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 
+function GoogleDrivePlainLogo({ className = "w-10 h-10" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 87.3 78" fill="none">
+      <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5l5.4 9.35z" fill="#0066DA" />
+      <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 0 0 0 53h27.5l16.15-28z" fill="#00AC47" />
+      <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5 7.9 12.3z" fill="#EA4335" />
+      <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2L43.65 25z" fill="#00832D" />
+      <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2L59.8 53z" fill="#2684FC" />
+      <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5L73.4 26.5z" fill="#FFBA00" />
+    </svg>
+  );
+}
+
 function AwanDriveLogo({ className = "w-7 h-7" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 87.3 78" fill="none">
@@ -55,7 +68,7 @@ export function LoginClient({ isGoogleConfigured }: { isGoogleConfigured: boolea
               <ellipse cx="60" cy="60" rx="52" ry="18" stroke="#1a56db" strokeOpacity="0.28" strokeWidth="2.5" strokeDasharray="6 4" />
             </svg>
             <div className="w-16 h-16 rounded-2xl bg-white shadow-[0_10px_30px_rgba(26,86,219,0.12)] border border-blue-100/80 flex items-center justify-center">
-              <AwanDriveLogo className="w-10 h-10" />
+              <GoogleDrivePlainLogo className="w-10 h-10" />
             </div>
           </div>
         </div>
@@ -168,9 +181,9 @@ export function LoginClient({ isGoogleConfigured }: { isGoogleConfigured: boolea
           )}
         </button>
 
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+        <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 leading-none">
           <ShieldCheck className="w-3.5 h-3.5 text-[#1a56db] shrink-0" />
-          <span>Akses memerlukan persetujuan admin untuk pengguna baru.</span>
+          <span>Akses pengguna baru perlu persetujuan admin.</span>
         </div>
       </div>
 
