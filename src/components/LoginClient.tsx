@@ -31,7 +31,7 @@ export function LoginClient({ isGoogleConfigured }: { isGoogleConfigured: boolea
 
   return (
     <div
-      className="min-h-screen bg-[#b7def8] bg-cover bg-center bg-no-repeat relative overflow-hidden flex flex-col items-center justify-between px-4 py-8"
+      className="min-h-screen bg-[#b7def8] bg-cover bg-bottom bg-no-repeat relative overflow-hidden flex flex-col items-center justify-between px-4 py-8"
       style={{ backgroundImage: "url('/images/sky-clouds.jpg')" }}
     >
       {/* Concentric Subtle White Arc Rings */}
