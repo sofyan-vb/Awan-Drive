@@ -30,99 +30,32 @@ export function LoginClient({ isGoogleConfigured }: { isGoogleConfigured: boolea
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f9ff] relative overflow-hidden flex flex-col items-center justify-between px-4 py-8">
-      {/* Polished Ambient & Subtle Dot-Grid Background */}
+    <div className="min-h-screen bg-gradient-to-b from-[#c5e3f8] via-[#dfeffb] to-[#f4f9fe] relative overflow-hidden flex flex-col items-center justify-between px-4 py-8">
+      {/* Sky & Fluffy Clouds Background (Matching Reference Image) */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        {/* Soft ambient color glows */}
-        <div className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full bg-blue-200/35 blur-3xl" />
-        <div className="absolute -bottom-32 -right-24 w-[460px] h-[460px] rounded-full bg-sky-200/35 blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-indigo-100/25 blur-3xl" />
+        {/* Soft atmospheric sunlight glow behind card */}
+        <div className="absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full bg-white/45 blur-3xl" />
 
-        {/* Subtle dot matrix pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.35]"
-          style={{
-            backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
+        {/* Concentric subtle white arc rings */}
+        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full border border-white/55" />
+        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[780px] rounded-full border border-white/45" />
+        <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1060px] h-[1060px] rounded-full border border-white/30" />
 
-        {/* Bottom-left soft sparkle */}
-        <svg className="hidden sm:block absolute bottom-20 left-24 w-10 h-10 text-blue-200/90" viewBox="0 0 48 48" fill="currentColor">
-          <path d="M24 0l5 19 19 5-19 5-5 19-5-19-19-5 19-5 5-19z" />
-        </svg>
+        {/* Soft layered fluffy clouds along bottom */}
+        <div className="absolute -bottom-24 -left-24 w-[480px] h-[300px] rounded-full bg-white/85 blur-2xl" />
+        <div className="absolute -bottom-20 left-[12%] w-[420px] h-[260px] rounded-full bg-white/90 blur-2xl" />
+        <div className="absolute -bottom-28 left-[32%] w-[520px] h-[300px] rounded-full bg-white/80 blur-3xl" />
+        <div className="absolute -bottom-20 right-[12%] w-[440px] h-[270px] rounded-full bg-white/90 blur-2xl" />
+        <div className="absolute -bottom-24 -right-20 w-[480px] h-[310px] rounded-full bg-white/85 blur-2xl" />
 
-        {/* Left floating Cloud Sync & Lock Vault Illustration */}
-        <div className="hidden md:flex absolute left-[6%] lg:left-[11%] top-[44%] -translate-y-1/2 items-center justify-center">
-          <div className="relative w-32 h-32 flex items-center justify-center">
-            <svg className="absolute inset-0 w-full h-full -rotate-12" viewBox="0 0 128 128" fill="none">
-              <ellipse cx="64" cy="64" rx="56" ry="20" stroke="#1a56db" strokeOpacity="0.25" strokeWidth="2.2" strokeDasharray="6 4" />
-              <circle cx="116" cy="54" r="4" fill="#3b82f6" fillOpacity="0.6" />
-              <circle cx="14" cy="74" r="3" fill="#10b981" fillOpacity="0.6" />
-            </svg>
-            <div className="w-20 h-20 rounded-2xl bg-white/95 backdrop-blur-xs shadow-[0_14px_34px_rgba(26,86,219,0.12)] border border-blue-100 flex items-center justify-center">
-              <svg className="w-11 h-11" viewBox="0 0 48 48" fill="none">
-                <path
-                  d="M35.5 34H13.8a7.8 7.8 0 0 1-.9-15.55 10.2 10.2 0 0 1 19.75 2.45A6.6 6.6 0 0 1 35.5 34Z"
-                  fill="url(#cloudGrad)"
-                />
-                <path
-                  d="M24 28.5v-8.5m0 0-3.2 3.2m3.2-3.2 3.2 3.2"
-                  stroke="#FFFFFF"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <defs>
-                  <linearGradient id="cloudGrad" x1="8" y1="12" x2="40" y2="36" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#3b82f6" />
-                    <stop offset="1" stopColor="#1a56db" />
-                  </linearGradient>
-                </defs>
-              </svg>
-            </div>
-          </div>
-        </div>
+        {/* Mid-low cloud puffs for natural depth */}
+        <div className="absolute bottom-10 left-[4%] w-64 h-40 rounded-full bg-white/65 blur-2xl" />
+        <div className="absolute bottom-16 left-[18%] w-52 h-36 rounded-full bg-white/55 blur-xl" />
+        <div className="absolute bottom-12 right-[6%] w-72 h-44 rounded-full bg-white/65 blur-2xl" />
+        <div className="absolute bottom-20 right-[20%] w-48 h-32 rounded-full bg-white/50 blur-xl" />
 
-        {/* Right green accent sparkle */}
-        <svg className="hidden sm:block absolute right-[12%] top-[30%] w-8 h-8 text-emerald-500/80" viewBox="0 0 48 48" fill="currentColor">
-          <path d="M24 2l5.5 16.5L46 24l-16.5 5.5L24 46l-5.5-16.5L2 24l16.5-5.5L24 2z" />
-        </svg>
-
-        {/* Right floating File Transfer Illustration */}
-        <div className="hidden md:block absolute right-[6%] lg:right-[11%] top-[54%] -translate-y-1/2">
-          <svg className="w-44 h-36" viewBox="0 0 190 150" fill="none">
-            {/* Curved transfer path */}
-            <path
-              d="M28 96 C62 118, 108 112, 134 68"
-              stroke="#1a56db"
-              strokeOpacity="0.35"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeDasharray="5 5"
-            />
-            <path d="M127 68l9-3-2 9" stroke="#1a56db" strokeOpacity="0.45" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-
-            {/* Source File Card (PDF) */}
-            <g transform="translate(10, 42) rotate(-8)">
-              <rect width="46" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-              <rect x="7" y="10" width="22" height="9" rx="3" fill="#e11d48" />
-              <text x="18" y="16.8" textAnchor="middle" fill="#FFFFFF" fontSize="6" fontWeight="800">PDF</text>
-              <line x1="9" y1="28" x2="36" y2="28" stroke="#CBD5E1" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="9" y1="36" x2="30" y2="36" stroke="#CBD5E1" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="9" y1="44" x2="24" y2="44" stroke="#E2E8F0" strokeWidth="2.5" strokeLinecap="round" />
-            </g>
-
-            {/* Target Folder / Cloud Card */}
-            <g transform="translate(118, 16) rotate(6)">
-              <path d="M4 10a4 4 0 0 1 4-4h14l5 5h23a4 4 0 0 1 4 4v29a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V10Z" fill="#fcd34d" stroke="#f59e0b" strokeWidth="1.4" />
-              <rect x="11" y="21" width="32" height="18" rx="4" fill="#FFFFFF" fillOpacity="0.85" />
-              <path d="M27 25v8m0-8-3 3m3-3 3 3" stroke="#1a56db" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </g>
-          </svg>
-        </div>
-
-        {/* Bottom-right soft accent */}
+        {/* Crisp bottom cloud base */}
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white via-white/80 to-transparent" />
       </div>
 
       {/* Top Brand Header (Like Scholarly Reference) */}
