@@ -5,19 +5,6 @@ import { signIn } from "next-auth/react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 
-function GoogleDrivePlainLogo({ className = "w-10 h-10" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 87.3 78" fill="none">
-      <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5l5.4 9.35z" fill="#0066DA" />
-      <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 0 0 0 53h27.5l16.15-28z" fill="#00AC47" />
-      <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5 7.9 12.3z" fill="#EA4335" />
-      <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2L43.65 25z" fill="#00832D" />
-      <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2L59.8 53z" fill="#2684FC" />
-      <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5L73.4 26.5z" fill="#FFBA00" />
-    </svg>
-  );
-}
-
 function AwanDriveLogo({ className = "w-7 h-7" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 87.3 78" fill="none">
@@ -43,32 +30,56 @@ export function LoginClient({ isGoogleConfigured }: { isGoogleConfigured: boolea
   };
 
   return (
-    <div className="min-h-screen bg-[#f9fbff] relative overflow-hidden flex flex-col items-center justify-between px-4 py-8">
-      {/* Decorative Background Illustrations (AwanDrive Theme) */}
+    <div className="min-h-screen bg-[#f6f9ff] relative overflow-hidden flex flex-col items-center justify-between px-4 py-8">
+      {/* Polished Ambient & Subtle Dot-Grid Background */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        {/* Top-left soft geometric burst */}
-        <svg className="absolute -top-12 -left-10 w-64 h-64 text-slate-200/55" viewBox="0 0 200 200" fill="currentColor">
-          <path d="M100 0l22 52 54-16-24 50 48 28-52 20 14 54-50-24-28 48-20-52-54 14 24-50L0 86l52-20L38 12l50 24L100 0z" />
-        </svg>
+        {/* Soft ambient color glows */}
+        <div className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full bg-blue-200/35 blur-3xl" />
+        <div className="absolute -bottom-32 -right-24 w-[460px] h-[460px] rounded-full bg-sky-200/35 blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-indigo-100/25 blur-3xl" />
 
-        {/* Top-right soft starburst */}
-        <svg className="absolute top-6 -right-12 w-56 h-56 text-slate-200/50" viewBox="0 0 200 200" fill="currentColor">
-          <path d="M100 5l15 48 45-25-18 47 50 12-43 26 32 40-50-8-2 50-32-38-36 35 8-50-48 4 36-35-38-32 50-2-6-50 40 32L100 5z" />
-        </svg>
+        {/* Subtle dot matrix pattern */}
+        <div
+          className="absolute inset-0 opacity-[0.35]"
+          style={{
+            backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
 
         {/* Bottom-left soft sparkle */}
-        <svg className="hidden sm:block absolute bottom-20 left-24 w-12 h-12 text-slate-200/80" viewBox="0 0 48 48" fill="currentColor">
+        <svg className="hidden sm:block absolute bottom-20 left-24 w-10 h-10 text-blue-200/90" viewBox="0 0 48 48" fill="currentColor">
           <path d="M24 0l5 19 19 5-19 5-5 19-5-19-19-5 19-5 5-19z" />
         </svg>
 
-        {/* Left floating AwanDrive Logo & Cloud Ring */}
-        <div className="hidden md:flex absolute left-[7%] lg:left-[12%] top-[44%] -translate-y-1/2 items-center justify-center">
-          <div className="relative w-28 h-28 flex items-center justify-center">
-            <svg className="absolute inset-0 w-full h-full -rotate-12" viewBox="0 0 120 120" fill="none">
-              <ellipse cx="60" cy="60" rx="52" ry="18" stroke="#1a56db" strokeOpacity="0.28" strokeWidth="2.5" strokeDasharray="6 4" />
+        {/* Left floating Cloud Sync & Lock Vault Illustration */}
+        <div className="hidden md:flex absolute left-[6%] lg:left-[11%] top-[44%] -translate-y-1/2 items-center justify-center">
+          <div className="relative w-32 h-32 flex items-center justify-center">
+            <svg className="absolute inset-0 w-full h-full -rotate-12" viewBox="0 0 128 128" fill="none">
+              <ellipse cx="64" cy="64" rx="56" ry="20" stroke="#1a56db" strokeOpacity="0.25" strokeWidth="2.2" strokeDasharray="6 4" />
+              <circle cx="116" cy="54" r="4" fill="#3b82f6" fillOpacity="0.6" />
+              <circle cx="14" cy="74" r="3" fill="#10b981" fillOpacity="0.6" />
             </svg>
-            <div className="w-16 h-16 rounded-2xl bg-white shadow-[0_10px_30px_rgba(26,86,219,0.12)] border border-blue-100/80 flex items-center justify-center">
-              <GoogleDrivePlainLogo className="w-10 h-10" />
+            <div className="w-20 h-20 rounded-2xl bg-white/95 backdrop-blur-xs shadow-[0_14px_34px_rgba(26,86,219,0.12)] border border-blue-100 flex items-center justify-center">
+              <svg className="w-11 h-11" viewBox="0 0 48 48" fill="none">
+                <path
+                  d="M35.5 34H13.8a7.8 7.8 0 0 1-.9-15.55 10.2 10.2 0 0 1 19.75 2.45A6.6 6.6 0 0 1 35.5 34Z"
+                  fill="url(#cloudGrad)"
+                />
+                <path
+                  d="M24 28.5v-8.5m0 0-3.2 3.2m3.2-3.2 3.2 3.2"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <defs>
+                  <linearGradient id="cloudGrad" x1="8" y1="12" x2="40" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#3b82f6" />
+                    <stop offset="1" stopColor="#1a56db" />
+                  </linearGradient>
+                </defs>
+              </svg>
             </div>
           </div>
         </div>
@@ -111,10 +122,7 @@ export function LoginClient({ isGoogleConfigured }: { isGoogleConfigured: boolea
           </svg>
         </div>
 
-        {/* Bottom-right soft shape */}
-        <svg className="absolute -bottom-16 -right-10 w-64 h-64 text-slate-200/45" viewBox="0 0 200 200" fill="currentColor">
-          <path d="M100 0l22 52 54-16-24 50 48 28-52 20 14 54-50-24-28 48-20-52-54 14 24-50L0 86l52-20L38 12l50 24L100 0z" />
-        </svg>
+        {/* Bottom-right soft accent */}
       </div>
 
       {/* Top Brand Header (Like Scholarly Reference) */}
